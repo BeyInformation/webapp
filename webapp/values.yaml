@@ -6,6 +6,8 @@ image:
   tag: "latest"
   pullPolicy: Always
   # or IfNotPresent
+  # command: ["/bin/sh"]
+  # args: ["-c", "echo hello"]
 
 service:
   port: 8080
