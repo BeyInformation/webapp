@@ -1,4 +1,5 @@
-{{- if .Values.service.ingress.enabled -}}
+{{- $overrides := .Values.workloadOverridesEnabled -}}
+{{- if and (or (not $overrides) .Values.service.enabled) .Values.service.ingress.enabled -}}
 {{- $fullName := include "webapp.fullname" . -}}
 {{- $svcPort := .Values.service.port -}}
 apiVersion: networking.k8s.io/v1
@@ -12,6 +13,9 @@ metadata:
     {{- toYaml . | nindent 4 }}
   {{- end }}
 spec:
+  {{- if and $overrides .Values.service.ingress.className }}
+  ingressClassName: {{ .Values.service.ingress.className }}
+  {{- end }}
   {{- if .Values.service.ingress.tls }}
   tls:
     {{- range .Values.service.ingress.tls }}
@@ -29,7 +33,7 @@ spec:
         paths:
           {{- range .paths }}
           - path: {{ . }}
-            pathType: ImplementationSpecific
+            pathType: {{ if $overrides }}{{ $.Values.service.ingress.pathType }}{{ else }}ImplementationSpecific{{ end }}
             backend:
               service:
                 name: {{ $fullName }}

@@ -4,16 +4,21 @@
 image:
   repository: crccheck/hello-world
   tag: "latest"
+  # Optional sha256 digest. Takes precedence over the tag.
+  digest: ""
   pullPolicy: Always
   # or IfNotPresent
   # command: ["/bin/sh"]
   # args: ["-c", "echo hello"]
 
 service:
+  enabled: true
   port: 8080
   type: ClusterIP
   ingress:
     enabled: false
+    className: ""
+    pathType: ImplementationSpecific
     annotations: {}
     hosts:
       - host: chart-example.local
@@ -63,6 +68,20 @@ podAnnotations: {}
 nodeSelector: {}
 tolerations: []
 affinity: {}
+
+# Opt in to overrides when adopting existing workloads.
+workloadOverridesEnabled: false
+selectorLabels: {}
+containerName: ""
+containerPort: null
+strategy: {}
+minReadySeconds: null
+progressDeadlineSeconds: null
+terminationGracePeriodSeconds: null
+automountServiceAccountToken: null
+startupProbe: {}
+readinessProbe: {}
+livenessProbe: {}
 
 replicaCount: 1
 autoscaling:

@@ -1,3 +1,4 @@
+{{- $overrides := .Values.workloadOverridesEnabled -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -8,6 +9,18 @@ spec:
 {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
 {{- end }}
+  {{- if $overrides }}
+  {{- with .Values.strategy }}
+  strategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- if ne .Values.minReadySeconds nil }}
+  minReadySeconds: {{ .Values.minReadySeconds }}
+  {{- end }}
+  {{- if ne .Values.progressDeadlineSeconds nil }}
+  progressDeadlineSeconds: {{ .Values.progressDeadlineSeconds }}
+  {{- end }}
+  {{- end }}
   selector:
     matchLabels:
       {{- include "webapp.selectorLabels" . | nindent 6 }}
@@ -24,14 +37,26 @@ spec:
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      {{- if $overrides }}
+      {{- if ne .Values.automountServiceAccountToken nil }}
+      automountServiceAccountToken: {{ .Values.automountServiceAccountToken }}
+      {{- end }}
+      {{- if ne .Values.terminationGracePeriodSeconds nil }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      {{- end }}
+      {{- end }}
       serviceAccountName: {{ include "webapp.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
-        - name: {{ .Chart.Name }}
+        - name: {{ if and $overrides .Values.containerName }}{{ .Values.containerName }}{{ else }}{{ .Chart.Name }}{{ end }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
+          {{- if and $overrides .Values.image.digest }}
+          image: "{{ .Values.image.repository }}@{{ .Values.image.digest }}"
+          {{- else }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          {{- end }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           {{- with .Values.image.command }}
           command:
@@ -53,10 +78,26 @@ spec:
             {{- range .Values.extraEnvs }}
             - #env {{ toYaml . | nindent 14 }}
             {{- end }}
+          {{- if or (not $overrides) .Values.service.enabled .Values.containerPort }}
           ports:
             - name: http
-              containerPort: {{ .Values.service.port }}
+              containerPort: {{ if and $overrides .Values.containerPort }}{{ .Values.containerPort }}{{ else }}{{ .Values.service.port }}{{ end }}
               protocol: TCP
+          {{- end }}
+          {{- if $overrides }}
+          {{- with .Values.startupProbe }}
+          startupProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.livenessProbe }}
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           volumeMounts:

@@ -46,8 +46,12 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 Selector labels
 */}}
 {{- define "webapp.selectorLabels" -}}
+{{- if and .Values.workloadOverridesEnabled .Values.selectorLabels }}
+{{- toYaml .Values.selectorLabels }}
+{{- else -}}
 app.kubernetes.io/name: {{ include "webapp.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}
 {{- end }}
 
 {{/*
